@@ -8,6 +8,14 @@
     "imageUrl":  "https://raw.githubusercontent.com/BLCKSNAKE/jellyfin-admin-announcements-plugin/main/docs/images/jellyfin-admin-announcements-plugin-logo.png",
     "versions":  [
                      {
+                         "version":  "0.2.0.9",
+                         "changelog":  "v0.2.0.9 adds optional Android TV and Wholphin notifications, configurable banner refresh intervals (3 to 300 seconds), paused polling in hidden tabs and improved tablet detection. Enable TV notifications in Announcements \u003e Settings.",
+                         "targetAbi":  "12.0.0.0",
+                         "sourceUrl":  "https://github.com/blcksnake/jellyfin-admin-announcements-plugin/releases/download/v0.2.0.9/Announcements_0.2.0.9.zip",
+                         "checksum":  "2f3cb5d2da27ed30c8ca0378bc48766b",
+                         "timestamp":  "2026-12-26T06:25:28Z"
+                     },
+                     {
                          "version":  "0.2.0.8",
                          "changelog":  "v0.2.0.8: Server-enforced announcement targeting, reliable login and dismissal handling, safer storage recovery, preserved audience rules, bounded analytics, and restricted web patch paths. Existing dismissals reset once on upgrade.",
                          "targetAbi":  "12.0.0.0",
