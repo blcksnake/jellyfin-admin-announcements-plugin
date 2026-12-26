@@ -6,7 +6,7 @@ Server-wide announcements and maintenance banners for Jellyfin.
 
 ## Status
 
-- Version: 0.2.0.8
+- Version: 0.2.0.9
 - Target Jellyfin ABI: 12.0.0.0
 - Framework: .NET 10
 
@@ -27,6 +27,16 @@ Server-wide announcements and maintenance banners for Jellyfin.
 - Dismiss behavior: session or permanent
 - Auto-load banner script support through index patching
 - Runtime banner refresh on login/logout and account switching without requiring a manual browser refresh
+
+## Announcement delivery
+
+In **Announcements > Settings**, choose a banner refresh interval from 3 to 300 seconds and select **Save delivery settings**. The default is 3 seconds. Open tabs pick up changes on their next refresh. Hidden tabs pause feed requests and refresh when visible. Sign-in, account changes and navigation can trigger earlier refreshes.
+
+Web banners work in browsers and apps that load the server's patched Jellyfin Web page. Device targeting uses the browser's reported device information. An app with its own interface needs separate support.
+
+**Native TV notifications** are off by default. Enable them in the same panel for signed-in Jellyfin for Android TV and Wholphin sessions that advertise message support. The server checks every five seconds and sends one eligible announcement at a time, including during playback. Existing audience, library, user and TV filters apply. Enabling delivery includes already active announcements.
+
+TV messages are temporary and may be truncated by the app. They have no web dismissal controls or view tracking. A content change, reconnect or server restart can cause another notification. This feature cannot wake closed apps or send mobile push notifications.
 
 ## Branding
 
@@ -114,7 +124,7 @@ For release packaging and repository publishing workflow, see DISTRIBUTION.md.
 
 ## Compatibility Notes
 
-- Version 0.2.0.8 is tested with Jellyfin 12.1. Version 0.2.0.6 remains available for Jellyfin 10.11.
+- Version 0.2.0.9 is tested with Jellyfin 12.4. Version 0.2.0.6 remains available for Jellyfin 10.11.
 - Auto web injection now supports Windows, Linux, macOS, and common container layouts.
 - Diagnostics in the admin page show the resolved index path and whether Announcements patched it successfully.
 - User-targeted announcements now re-evaluate automatically on login, logout, and same-tab account switching.
@@ -134,7 +144,7 @@ For release packaging and repository publishing workflow, see DISTRIBUTION.md.
 - Explicitly included users override role filters, unless that same user is explicitly excluded.
 - Library targeting is still supported by the underlying model for compatibility, but it is no longer exposed in the simplified admin editor.
 
-In version 0.2.0.8, audience, user, role, and library rules are enforced before content leaves the server. Anonymous requests receive only eligible announcements with the login-page toggle enabled. Device rules control display and are not an authorization boundary. Legacy `kids` audiences are not delivered because Jellyfin provides no native kid classification.
+In version 0.2.0.9, audience, user, role, and library rules are enforced before content leaves the server. Anonymous requests receive only eligible announcements with the login-page toggle enabled. Device rules control display and are not an authorization boundary. Legacy `kids` audiences are not delivered because Jellyfin provides no native kid classification.
 
 Dismissals are scoped to the viewer and content revision. Upgrading clears old dismissal records that contained message text, so previously dismissed banners may appear once. The latest 512 dismissals are retained per storage type.
 

@@ -356,7 +356,6 @@
      data-require="emby-input,emby-button,emby-select">
     <div data-role="content">
         <div class="content-primary">
-            <form id="AnnouncementsForm">
                 <div class="sectionTitleContainer flex align-items-center">
                     <h2 class="sectionTitle">Announcements</h2>
                 </div>
@@ -373,7 +372,26 @@
 
                 <!-- ── Plugin settings panel ───────────────────────────── -->
                 <div id="PluginSettingsSection" class="verticalSection jf-panel jf-panel--accent jf-hidden">
-                    <h3 class="jf-panel__title">Plugin Settings</h3>
+                    <h3 class="jf-panel__title">Announcement delivery</h3>
+                    <div class="inputContainer">
+                        <label class="inputLabel" for="RefreshIntervalSeconds">Banner refresh interval (seconds)</label>
+                        <input id="RefreshIntervalSeconds" type="number" is="emby-input" min="3" max="300" step="1" required />
+                        <div class="secondaryText jf-mt-6">Choose 3 to 300 seconds. Hidden tabs pause until visible again.</div>
+                    </div>
+                    <div class="inputContainer jf-settings-stack">
+                        <label class="jf-check-label">
+                            <input id="EnableTvNotifications" type="checkbox" />
+                            Send temporary notifications to Jellyfin for Android TV and Wholphin
+                        </label>
+                        <div class="secondaryText jf-mt-6">Off by default. Connected TVs can receive active announcements during playback. Audience and device filters apply.</div>
+                    </div>
+                    <div class="jf-flex jf-items-center jf-gap-12">
+                        <button id="SaveDeliveryBtn" is="emby-button" type="button" disabled class="raised button-submit emby-button">
+                            <span>Save delivery settings</span>
+                        </button>
+                        <span id="DeliveryStatus" role="status"></span>
+                    </div>
+                    <h3 class="jf-panel__title jf-mt-12">Web paths and logging</h3>
 
                     <div class="inputContainer">
                         <label class="inputLabel" for="CustomWebPath">Custom Web Directory (optional)</label>
@@ -399,13 +417,14 @@
 
                     <div class="jf-flex jf-items-center jf-gap-12">
                         <button id="SaveSettingsBtn" is="emby-button" type="button" class="raised button-submit emby-button">
-                            <span>Save Settings</span>
+                            <span>Save path settings</span>
                         </button>
                         <span id="SettingsMessage" class="jf-hidden"></span>
                     </div>
                 </div>
 
                 <!-- ── Announcement editor ─────────────────────────────── -->
+            <form id="AnnouncementsForm">
                 <div id="AnnouncementEditorSection">
 
                     <div class="inputContainer">
@@ -1066,7 +1085,7 @@
                 tabSettingsBtn.className      = 'jf-tab ' + (isSettings ? 'jf-tab--active'   : 'jf-tab--inactive') + ' emby-button';
 
                 if (isSettings) {
-                    if (!settingsLoaded)   { loadPathConfig();  settingsLoaded = true; }
+                    if (!settingsLoaded)   { loadPathConfig(); loadDelivery(); settingsLoaded = true; }
                     if (!diagnosticsLoaded){ loadDiagnostics(); diagnosticsLoaded = true; }
                 }
             }
@@ -1371,6 +1390,44 @@
                         });
                 }, 1000);
             }
+
+            var intervalInput = document.querySelector('#RefreshIntervalSeconds');
+            var tvInput = document.querySelector('#EnableTvNotifications');
+            var deliveryButton = document.querySelector('#SaveDeliveryBtn');
+            var deliveryStatus = document.querySelector('#DeliveryStatus');
+
+            async function loadDelivery() {
+                try {
+                    var response = await fetch(apiUrl(apiBase + '/Settings'), { headers: authHeaders(), cache: 'no-store' });
+                    if (!response.ok) throw new Error();
+                    var settings = await response.json();
+                    intervalInput.value = settings.refreshIntervalSeconds;
+                    tvInput.checked = settings.enableTvNotifications;
+                    deliveryButton.disabled = false;
+                } catch {
+                    deliveryStatus.textContent = 'Could not load delivery settings. Reopen Settings to retry.';
+                    settingsLoaded = false;
+                }
+            }
+
+            deliveryButton.addEventListener('click', async function () {
+                if (!intervalInput.reportValidity()) return;
+                deliveryButton.disabled = true;
+                try {
+                    var response = await fetch(apiUrl(apiBase + '/Admin/Settings'), {
+                        method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }),
+                        body: JSON.stringify({
+                            refreshIntervalSeconds: Number(intervalInput.value),
+                            enableTvNotifications: tvInput.checked
+                        })
+                    });
+                    deliveryStatus.textContent = response.ok ? 'Delivery settings saved.' : 'Save failed (HTTP ' + response.status + ').';
+                } catch {
+                    deliveryStatus.textContent = 'Could not save delivery settings.';
+                } finally {
+                    deliveryButton.disabled = false;
+                }
+            });
 
             function loadPathConfig() {
                 fetch(apiUrl(apiBase + '/Admin/PathConfig'), { headers: authHeaders() })

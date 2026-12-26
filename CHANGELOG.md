@@ -2,6 +2,14 @@
 
  All notable changes to this project will be documented in this file.
 
+## 0.2.0.9 - 2026-12-26
+
+- Choose a banner refresh interval of 3 to 300 seconds in **Announcements > Settings**. The default stays at 3 seconds. Hidden tabs pause polling and refresh when you return. Thanks to @crocodile13 for #5.
+- Enable temporary notifications for Jellyfin for Android TV and Wholphin in the same settings panel. This is off by default. Connected TVs can receive active announcements during playback. Existing targeting rules apply. Thanks to @StonieT for #7.
+- Improve device targeting for Android tablets and iPads using desktop mode.
+
+Tested on Jellyfin 12.4 with browser tests and simulated TV sessions. Physical TV display still needs confirmation.
+
 ## 0.2.0.8 - 2026-10-16
 
 - Enforce announcement audience, user, role, and library access on the server. Anonymous callers receive only eligible announcements explicitly enabled for the login page; targeting lists and analytics are omitted from the public feed.

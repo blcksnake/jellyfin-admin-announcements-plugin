@@ -10,7 +10,8 @@
     const STORAGE_KEY_PERM = 'announcements.dismissed.permanent.v2';
     const STORAGE_KEY_SESSION = 'announcements.dismissed.session.v2';
     const SESSION_KEY = 'announcements.runtime.sessionId';
-    const POLL_INTERVAL = 3000; // 3 seconds for faster visibility updates
+    let pollInterval = 3000;
+    let refreshTimer;
     const INIT_DELAY_MS = 400;
     const MIN_POLL_GAP_MS = 700;
     const activeImpressionIds = new Set();
@@ -109,6 +110,11 @@
             });
             if (res.status === 401 || res.status === 403) return [];
             if (!res.ok) return null;
+            // Piggyback the setting on the feed so open tabs adapt without extra requests.
+            const seconds = Number(res.headers?.get('X-Announcement-Refresh-Seconds'));
+            if (Number.isInteger(seconds) && seconds >= 3 && seconds <= 300) {
+                pollInterval = seconds * 1000;
+            }
             const list = await res.json();
             return Array.isArray(list) ? list : null;
         } catch {
@@ -144,7 +150,9 @@
         if (/(smart-tv|smarttv|tizen|webos|hbbtv|roku|appletv|android tv|fire tv|aft)/.test(ua)) {
             return 'tv';
         }
-        if (/(ipad|tablet|kindle|silk|playbook)/.test(ua)) {
+        if (/(ipad|tablet|kindle|silk|playbook)/.test(ua)
+            || (ua.includes('macintosh') && navigator.maxTouchPoints > 1)
+            || (ua.includes('android') && !ua.includes('mobi'))) {
             return 'tablet';
         }
         if (/(mobi|iphone|ipod|android|windows phone)/.test(ua)) {
@@ -349,7 +357,7 @@
 
     async function pollAnnouncements() {
         const now = Date.now();
-        if (pollInFlight) return;
+        if (document.hidden || pollInFlight) return;
         if (now - lastPollAt < MIN_POLL_GAP_MS) return;
 
         pollInFlight = true;
@@ -407,6 +415,8 @@
         toShow.forEach(a => showAnnouncement(a));
         } finally {
             pollInFlight = false;
+            window.clearTimeout(refreshTimer);
+            if (!document.hidden) refreshTimer = window.setTimeout(pollAnnouncements, pollInterval);
             if (token !== getAccessToken() || generation !== authGeneration) {
                 lastPollAt = 0;
                 schedulePoll(0);
@@ -431,18 +441,15 @@
         // watcher that handles that transition.
         startAuthWatcher();
         pollAnnouncements();
-        setInterval(pollAnnouncements, POLL_INTERVAL);
-
-        // Startup burst catches post-login hydration without requiring refresh.
-        schedulePoll(250);
-        schedulePoll(1000);
-        schedulePoll(2500);
 
         // React quickly to SPA route and tab visibility changes.
         window.addEventListener('hashchange', () => schedulePoll(75));
         window.addEventListener('focus', () => schedulePoll(75));
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) {
+            if (document.hidden) {
+                window.clearTimeout(refreshTimer);
+            } else {
+                lastPollAt = 0;
                 schedulePoll(75);
             }
         });

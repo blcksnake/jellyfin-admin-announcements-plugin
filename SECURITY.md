@@ -17,7 +17,7 @@ Report privately by contacting the maintainer and include:
 
 You will receive an acknowledgement as soon as possible, followed by triage and a fix timeline.
 
-## Security boundaries in version 0.2.0.8
+## Security boundaries in version 0.2.0.9
 
 - The public feed checks verified Jellyfin identity, audience, roles, specific users, and library access before returning display data. Only explicitly enabled public login announcements are returned anonymously. Device targeting is a presentation preference.
 - Analytics are unverified browser reports. They are not suitable for billing, auditing, or proof of viewing. Atomic throttling, bounded state, and batched writes limit resource use; they do not authenticate a human action.

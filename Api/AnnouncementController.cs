@@ -25,7 +25,12 @@ public class AnnouncementController : ControllerBase
 {
     public class DisplaySettingsDto
     {
-        public bool ShowOnLoginPage { get; set; }
+        [JsonPropertyName("showOnLoginPage")]
+        public bool? ShowOnLoginPage { get; set; }
+        [JsonPropertyName("refreshIntervalSeconds")]
+        public int? RefreshIntervalSeconds { get; set; }
+        [JsonPropertyName("enableTvNotifications")]
+        public bool? EnableTvNotifications { get; set; }
     }
 
     public class PathConfigDto
@@ -163,6 +168,8 @@ public class AnnouncementController : ControllerBase
     public IActionResult GetActive()
     {
         Response.Headers.CacheControl = "no-store";
+        Response.Headers["X-Announcement-Refresh-Seconds"] = (Plugin.Instance?.Settings.RefreshIntervalSeconds ?? 3)
+            .ToString(System.Globalization.CultureInfo.InvariantCulture);
         Guid? viewer = User.Identity?.IsAuthenticated == true
             && Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id) && id != Guid.Empty
                 ? id : null;
@@ -282,8 +289,14 @@ public class AnnouncementController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<DisplaySettingsDto> GetSettings()
     {
-        var showOnLogin = Plugin.Instance?.ShowOnLoginPage ?? false;
-        return Ok(new DisplaySettingsDto { ShowOnLoginPage = showOnLogin });
+        Response.Headers.CacheControl = "no-store";
+        var settings = Plugin.Instance?.Settings ?? new();
+        return Ok(new DisplaySettingsDto
+        {
+            ShowOnLoginPage = settings.ShowOnLoginPage,
+            RefreshIntervalSeconds = settings.RefreshIntervalSeconds,
+            EnableTvNotifications = settings.EnableTvNotifications
+        });
     }
 
     /// <summary>Updates display settings (admin only).</summary>
@@ -303,8 +316,11 @@ public class AnnouncementController : ControllerBase
             return BadRequest("Plugin is not loaded.");
         }
 
-        Plugin.Instance.SetShowOnLoginPage(settings.ShowOnLoginPage);
-        return Ok(new DisplaySettingsDto { ShowOnLoginPage = Plugin.Instance.ShowOnLoginPage });
+        if (settings.RefreshIntervalSeconds is < 3 or > 300)
+            return BadRequest("Refresh interval must be between 3 and 300 seconds.");
+
+        Plugin.Instance.UpdateSettings(settings.ShowOnLoginPage, settings.RefreshIntervalSeconds, settings.EnableTvNotifications);
+        return GetSettings();
     }
 
     /// <summary>Serves the banner script loaded by the Announcements index patch.</summary>

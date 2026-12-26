@@ -50,21 +50,26 @@ public static class AnnouncementVisibility
             && !item.ExcludeLibraryIds.Any(Accessible);
     }
 
-    /// <summary>Only display data leaves the server; targeting lists and analytics stay private.</summary>
-    public static object ToPublicResponse(Announcement item, Guid? viewer)
+    internal static string Revision(Announcement item, Guid? viewer)
     {
         var revision = JsonSerializer.Serialize(new
         {
             viewer, item.Id, item.Title, item.Message, item.Level, item.StartsAt, item.EndsAt,
             item.AllowDismiss, item.DismissMode, item.Priority
         });
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(revision)));
+    }
+
+    /// <summary>Only display data leaves the server; targeting lists and analytics stay private.</summary>
+    public static object ToPublicResponse(Announcement item, Guid? viewer)
+    {
         return new
         {
             id = item.Id, title = item.Title, message = item.Message, level = item.Level,
             startsAt = item.StartsAt, endsAt = item.EndsAt, showOnLoginPage = item.ShowOnLoginPage,
             priority = item.Priority, allowDismiss = item.AllowDismiss, dismissMode = item.DismissMode,
             includeDeviceTypes = item.IncludeDeviceTypes, excludeDeviceTypes = item.ExcludeDeviceTypes,
-            dismissalKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(revision)))
+            dismissalKey = Revision(item, viewer)
         };
     }
 }

@@ -21,15 +21,18 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 {
     private readonly ILogger<Plugin> _logger;
     private readonly string _runtimeSettingsPath;
-    private RuntimeSettings _runtimeSettings;
+    private volatile RuntimeSettings _runtimeSettings;
+    private readonly object _settingsLock = new();
     // Diagnostics
     private string _injectionMode = "None";
     private string? _resolvedIndexPath;
     private readonly DateTimeOffset _startupTime = DateTimeOffset.UtcNow;
 
-    private sealed class RuntimeSettings
+    internal sealed record RuntimeSettings
     {
-        public bool ShowOnLoginPage { get; set; }
+        public bool ShowOnLoginPage { get; init; }
+        public int RefreshIntervalSeconds { get; init; } = 3;
+        public bool EnableTvNotifications { get; init; }
     }
 
     public Plugin(IApplicationPaths applicationPaths, IXmlSerializer xmlSerializer, ILogger<Plugin> logger, IHostApplicationLifetime lifetime)
@@ -62,6 +65,8 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     /// <summary>Gets a value indicating whether announcements are shown on the login page.</summary>
     public bool ShowOnLoginPage => _runtimeSettings.ShowOnLoginPage;
 
+    internal RuntimeSettings Settings => _runtimeSettings;
+
     /// <summary>Returns operational diagnostic information about how the banner script was injected.</summary>
     public Api.AnnouncementController.DiagnosticsDto GetDiagnostics()
     {
@@ -74,16 +79,21 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         };
     }
 
-    /// <summary>Updates whether announcements should appear on the login page.</summary>
-    public void SetShowOnLoginPage(bool enabled)
+    internal void UpdateSettings(bool? login, int? interval, bool? tv)
     {
-        if (_runtimeSettings.ShowOnLoginPage == enabled)
+        lock (_settingsLock)
         {
-            return;
+            var next = _runtimeSettings with
+            {
+                ShowOnLoginPage = login ?? _runtimeSettings.ShowOnLoginPage,
+                RefreshIntervalSeconds = interval ?? _runtimeSettings.RefreshIntervalSeconds,
+                EnableTvNotifications = tv ?? _runtimeSettings.EnableTvNotifications
+            };
+            var staging = _runtimeSettingsPath + ".tmp";
+            File.WriteAllText(staging, JsonSerializer.Serialize(next));
+            File.Move(staging, _runtimeSettingsPath, overwrite: true);
+            _runtimeSettings = next;
         }
-
-        _runtimeSettings.ShowOnLoginPage = enabled;
-        SaveRuntimeSettings();
     }
 
     /// <summary>Gets current custom web path configuration.</summary>
@@ -163,25 +173,14 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             }
 
             var json = File.ReadAllText(_runtimeSettingsPath);
-            return JsonSerializer.Deserialize<RuntimeSettings>(json) ?? new RuntimeSettings { ShowOnLoginPage = false };
+            var settings = JsonSerializer.Deserialize<RuntimeSettings>(json) ?? new();
+            return settings.RefreshIntervalSeconds is >= 3 and <= 300
+                ? settings : settings with { RefreshIntervalSeconds = 3 };
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "[Announcements] Failed to load runtime settings. Using defaults.");
             return new RuntimeSettings { ShowOnLoginPage = false };
-        }
-    }
-
-    private void SaveRuntimeSettings()
-    {
-        try
-        {
-            var json = JsonSerializer.Serialize(_runtimeSettings, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(_runtimeSettingsPath, json);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "[Announcements] Failed to save runtime settings.");
         }
     }
 

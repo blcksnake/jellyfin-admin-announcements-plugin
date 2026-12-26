@@ -2,8 +2,8 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$SourceUrl,
 
-    [string]$Version = "0.2.0.8",
-    [string]$ZipPath = ".\release\Announcements_0.2.0.8.zip",
+    [string]$Version = "0.2.0.9",
+    [string]$ZipPath = ".\release\Announcements_0.2.0.9.zip",
     [string]$OutputPath = ".\repository\manifest.json"
 )
 
